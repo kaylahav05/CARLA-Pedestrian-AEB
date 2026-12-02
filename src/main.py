@@ -576,44 +576,6 @@ def draw_crossing_distances(
         life_time=life_time
     )
 
-    vehicle_width = config["vehicle_width"]
-
-    yaw_rad = math.radians(config["yaw"])
-
-    right_x = -math.sin(yaw_rad)
-    right_y = math.cos(yaw_rad)
-
-    for overlap, color in [
-        (0.25, carla.Color(255, 165, 0)),
-        (0.50, carla.Color(0, 255, 0))
-    ]:
-
-        lateral_offset = (
-            vehicle_width / 2
-            - overlap * vehicle_width
-        )
-
-        overlap_point = carla.Location(
-            x=config["crossing_point"]["x"] + lateral_offset * right_x,
-            y=config["crossing_point"]["y"] + lateral_offset * right_y,
-            z=config["crossing_point"]["z"] + 0.15
-        )
-
-        world.debug.draw_hud_point(
-            overlap_point,
-            size=10,
-            color=color,
-            life_time=0.06
-        )
-
-        world.debug.draw_string(
-            overlap_point + carla.Location(z=0.3),
-            f"{overlap * 100:.0f}%",
-            draw_shadow=False,
-            color=color,
-            life_time=0.05,
-            persistent_lines=False
-        )
 
 def main():
 
