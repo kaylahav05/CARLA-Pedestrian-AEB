@@ -25,7 +25,7 @@ class AEB:
         if self.state == "STOPPED":
             if ped_in_path:
                 self.clear_frames = 0
-                self.emergency_brake(self.last_required_deceleration)
+                self.hold_brake()
             else:
                 self.clear_frames += 1
                 if self.clear_frames >= self.required_clear_frames:
@@ -33,7 +33,7 @@ class AEB:
                     self.state = "NORMAL"
                     self.clear_frames = 0
                 else: 
-                    self.emergency_brake(self.last_required_deceleration)
+                    self.hold_brake()
                     
         elif self.state == "EMERGENCY_BRAKE":
             self.emergency_brake(self.last_required_deceleration)
@@ -67,6 +67,18 @@ class AEB:
             )
 
             return min(required_deceleration, self.max_deceleration)
+
+    def hold_brake(self):
+
+        self.brake = 1.0
+
+        control = carla.VehicleControl(
+            throttle=0,
+            steer=0,
+            brake=self.brake
+        )
+
+        self.vehicle.apply_control(control)
     
     def emergency_brake(self, required_deceleration):
         # can't stop in time (required was capped) -> full brake
@@ -87,3 +99,4 @@ class AEB:
 
         if self.vehicle.get_speed() < 0.1:
             self.state = "STOPPED"
+            self.hold_brake()

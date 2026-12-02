@@ -406,7 +406,7 @@ def run_scenario(world, config, run_number, csv_logger, aeb_enabled=True):
             })
 
             # Display camera
-            camera.display(detector.path_polygon)
+            camera.display(detector.path_polygon, detections)
 
             if VISUAL_DELAY_SECONDS:
                 time.sleep(VISUAL_DELAY_SECONDS)
@@ -637,10 +637,8 @@ def main():
 
     crossing_cases = [
         config for config in all_cases
-        if config["scenario"] == "stationary"
 
-    
-    
+
     ]
 
     if MAX_TESTS is not None:

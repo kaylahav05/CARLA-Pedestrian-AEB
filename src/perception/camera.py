@@ -32,7 +32,7 @@ class Camera:
         array = array.reshape((image.height, image.width, 4))
         self.frame = array[:, :, :3].copy()
 
-    def display(self, path_polygon=None):
+    def display(self, path_polygon=None, detections=None):
         """
         # show the images in the window
         if self.frame is not None:
@@ -56,6 +56,34 @@ class Camera:
                 thickness=2
             )
 
+        if detections:
+            for detection in detections:
+
+                x1, y1, x2, y2 = map(
+                    int, detection["bounding_box"]
+                )
+
+                # Draw bounding box
+                cv2.rectangle(
+                    display_frame,
+                    (x1, y1),
+                    (x2, y2),
+                    (255, 0, 0),
+                    2
+                )
+
+                # Calculate foot position
+                foot_x = int((x1 + x2) / 2)
+                foot_y = y2
+
+                # Draw foot position
+                cv2.circle(
+                    display_frame,
+                    (foot_x, foot_y),
+                    5,
+                    (0, 0, 255),
+                    -1
+                )
         cv2.imshow("CARLA RGB Camera", display_frame)
         cv2.waitKey(1)
 
