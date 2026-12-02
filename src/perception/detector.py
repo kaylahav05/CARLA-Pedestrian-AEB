@@ -14,13 +14,13 @@ class Detector:
         self.vehicle = vehicle
         
         self.model = YOLO("yolo11n.pt")
-        self.confidence_threshold = .5 # temp min condidence
+        self.confidence_threshold = .25
 
         self.path_polygon = np.array([
             [375, 300],  # Top left
             [425, 300],  # Top right
-            [713, 590],  # Bottom right
-            [87, 590]   # Bottom left
+            [713, 599],  # Bottom right
+            [87, 599]   # Bottom left
         ], dtype=np.int32)
 
     def detect_pedestrians(self, frame):
@@ -28,7 +28,7 @@ class Detector:
             return []
 
         # run yolo on the frame to get detected objs
-        results = self.model(frame, verbose=False)
+        results = self.model(frame, conf=0.25, verbose=False)
         detections = []
 
         # process each object yolo detects in frame
@@ -80,7 +80,7 @@ class Detector:
 
         # get pedestrian's feet
         foot_x = (x1 + x2) / 2
-        foot_y = y2
+        foot_y = min(y2, 599)
 
         # check if feet are in the trapezoid
         result = cv2.pointPolygonTest(
@@ -88,17 +88,13 @@ class Detector:
             (float(foot_x), float(foot_y)),
             False
         )
-
-        if result >= 0:
-            return True
-        elif result == -1:
-            return False
+        return result >= 0
 
     def is_near_path(self, detection, margin=50):
             x1, y1, x2, y2 = detection["bounding_box"]
 
             foot_x = (x1 + x2) / 2
-            foot_y = y2
+            foot_y = min(y2, 599)
 
             distance = cv2.pointPolygonTest(
                 self.path_polygon,

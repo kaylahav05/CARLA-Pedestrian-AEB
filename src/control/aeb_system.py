@@ -9,6 +9,7 @@ class AEB:
         self.kp = 0.1
         self.clear_frames = 0
         self.required_clear_frames = 10
+        self.a_max = 8
         self.max_deceleration = 8
         self.brake = 0
         self.last_required_deceleration = 0
@@ -24,7 +25,7 @@ class AEB:
         if self.state == "STOPPED":
             if ped_in_path:
                 self.clear_frames = 0
-                self.emergency_brake(self.last_required_deceleration)
+                self.hold_brake()
             else:
                 self.clear_frames += 1
                 if self.clear_frames >= self.required_clear_frames:
@@ -32,7 +33,7 @@ class AEB:
                     self.state = "NORMAL"
                     self.clear_frames = 0
                 else: 
-                    self.emergency_brake(self.last_required_deceleration)
+                    self.hold_brake()
                     
         elif self.state == "EMERGENCY_BRAKE":
             self.emergency_brake(self.last_required_deceleration)
@@ -66,24 +67,27 @@ class AEB:
             )
 
             return min(required_deceleration, self.max_deceleration)
-    
-    def emergency_brake(self, required_deceleration):
 
-        # get current longitudinal acceleration
-        acceleration = self.vehicle.actor.get_acceleration()
+    def hold_brake(self):
 
-        forward = self.vehicle.actor.get_transform().get_forward_vector()
+        self.brake = 1.0
 
-        longitudinal_acceleration = (
-            acceleration.x * forward.x +
-            acceleration.y * forward.y +
-            acceleration.z * forward.z
+        control = carla.VehicleControl(
+            throttle=0,
+            steer=0,
+            brake=self.brake
         )
 
-        actual_deceleration = -longitudinal_acceleration
-        error = required_deceleration - actual_deceleration
+        self.vehicle.apply_control(control)
+    
+    def emergency_brake(self, required_deceleration):
+        # can't stop in time (required was capped) -> full brake
+        if required_deceleration >= self.max_deceleration - 1e-6:
+            self.brake = 1.0
+        else:
+            # feed-forward: brake proportional to the decel we need
+            self.brake = required_deceleration / self.a_max
 
-        self.brake = self.kp * error
         self.brake = max(0.0, min(self.brake, 1.0))
 
         control = carla.VehicleControl(
@@ -95,3 +99,4 @@ class AEB:
 
         if self.vehicle.get_speed() < 0.1:
             self.state = "STOPPED"
+            self.hold_brake()
